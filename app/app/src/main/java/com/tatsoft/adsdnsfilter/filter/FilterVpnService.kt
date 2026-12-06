@@ -51,16 +51,19 @@ class FilterVpnService : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                setStatus("Stopping…")
                 stopLoop()
                 stopForeground(Service.STOP_FOREGROUND_REMOVE)
                 stopSelf()
+                setStatus("Stopped")
                 return START_NOT_STICKY
             }
             ACTION_START -> {
                 if (running.get()) return START_STICKY
+                setStatus("Starting…")
                 if (thread != null || vpn != null) stopLoop()
                 if (prepare(this) != null) {
-                    // consent missing; the activity will re-issue after prepare()
+                    setStatus("VPN permission required — tap Start in the app")
                     stopLoop()
                     return START_NOT_STICKY
                 }
@@ -74,31 +77,35 @@ class FilterVpnService : VpnService() {
     private fun startLoop() {
         running.set(true)
         isRunning = true
-        val builder = Builder()
-            .setSession("Ad DNS Filter")
-            .addDnsServer(upstream)
-            .addRoute(upstream, 32)
-            .addRoute("8.8.4.4", 32)
-            .addRoute("1.1.1.1", 32)
-            .addRoute("1.0.0.1", 32)
-            .addRoute("9.9.9.9", 32)
-            .addRoute("149.112.112.112", 32)
-
         val pfd = try {
-            builder.establish()
+            Builder()
+                .setSession("Ad DNS Filter")
+                .addDnsServer(upstream)
+                .addRoute(upstream, 32)
+                .addRoute("8.8.4.4", 32)
+                .addRoute("1.1.1.1", 32)
+                .addRoute("1.0.0.1", 32)
+                .addRoute("9.9.9.9", 32)
+                .addRoute("149.112.112.112", 32)
+                .establish()
         } catch (t: Throwable) {
             Log.e(TAG, "establish failed", t)
             running.set(false)
+            isRunning = false
+            setStatus("Failed to start the VPN: ${t.message ?: "unknown error"}")
             stopForeground(true)
             stopSelf()
             return
         } ?: run {
             running.set(false)
+            isRunning = false
+            setStatus("Failed to start the VPN: no tunnel was created")
             stopForeground(true)
             stopSelf()
             return
         }
         vpn = pfd
+        setStatus("Running — filtering DNS via $upstream")
         val input = FileInputStream(pfd.fileDescriptor)
         val output = FileOutputStream(pfd.fileDescriptor)
         val buf = ByteArray(65535)
@@ -137,10 +144,16 @@ class FilterVpnService : VpnService() {
             isRunning = false
             stopForeground(true)
             if (Thread.currentThread() === thread && wasRunning) stopSelf()
+            setStatus("Stopped")
             Log.i(TAG, "filter loop stopped")
         }
         thread = t
         t.start()
+    }
+
+    private fun setStatus(msg: String) {
+        prefs.edit().putString("status", msg).apply()
+        Log.i(TAG, "status: $msg")
     }
 
     private fun persistStats() {

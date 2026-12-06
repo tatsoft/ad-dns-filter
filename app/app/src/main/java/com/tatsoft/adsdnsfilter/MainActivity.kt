@@ -26,6 +26,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -38,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.tatsoft.adsdnsfilter.filter.Blocklist
@@ -56,11 +58,20 @@ class MainActivity : ComponentActivity() {
 
     private val prefs by lazy { getSharedPreferences("filter", MODE_PRIVATE) }
     private val message = mutableStateOf<String?>(null)
+    private val status = mutableStateOf("")
+    private val awaitingConsent = mutableStateOf(false)
 
     private val launcher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == RESULT_OK) startFilter() else message.value = "VPN permission was denied"
+        awaitingConsent.value = false
+        if (result.resultCode == RESULT_OK) {
+            status.value = "Starting…"
+            startFilter()
+        } else {
+            status.value = "VPN permission was denied"
+            message.value = "VPN permission was denied"
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,6 +102,9 @@ class MainActivity : ComponentActivity() {
                 downloaded.value = Blocklist.downloadedCount
                 customCount.value = Blocklist.customCount
                 rules.value = Blocklist.customEntries()
+                if (!awaitingConsent.value) {
+                    status.value = prefs.getString("status", "") ?: ""
+                }
             }
 
             LaunchedEffect(Unit) {
@@ -119,15 +133,24 @@ class MainActivity : ComponentActivity() {
                 isAllow = isAllow.value,
                 updating = updating.value,
                 upstreamDraft = upstreamDraft.value,
+                status = status.value,
                 message = message.value,
                 onToggleVpn = {
                     if (running.value) {
+                        status.value = "Stopping…"
                         startService(Intent(this@MainActivity, FilterVpnService::class.java)
                             .setAction(FilterVpnService.ACTION_STOP))
                         refresh()
                     } else {
                         val consent = VpnService.prepare(this@MainActivity)
-                        if (consent == null) startFilter() else launcher.launch(consent)
+                        if (consent == null) {
+                            status.value = "Starting…"
+                            startFilter()
+                        } else {
+                            awaitingConsent.value = true
+                            status.value = "Waiting for VPN permission…"
+                            launcher.launch(consent)
+                        }
                     }
                 },
                 onUpdateLists = {
@@ -144,12 +167,12 @@ class MainActivity : ComponentActivity() {
                 onBack = { screen.value = SCREEN_MAIN },
                 onSaveUpstream = {
                     val v = upstreamDraft.value.trim()
-                    if (v.contains('.')) {
+                    if (isValidUpstream(v)) {
                         prefs.edit().putString("upstream", v).apply()
                         upstreamDraft.value = v
                         message.value = "Saved. Restart the VPN to apply."
                     } else {
-                        message.value = "Enter a valid DNS server (e.g. 8.8.8.8)"
+                        message.value = "Enter a valid IPv4/IPv6 DNS server (e.g. 8.8.8.8)"
                     }
                 },
                 onUpstreamChange = { upstreamDraft.value = it },
@@ -183,6 +206,14 @@ class MainActivity : ComponentActivity() {
             Intent(this, FilterVpnService::class.java).setAction(FilterVpnService.ACTION_START)
         )
     }
+
+    private fun isValidUpstream(v: String): Boolean {
+        val parts = v.split('.')
+        if (parts.size == 4) {
+            return parts.all { it.toIntOrNull()?.let { n -> n in 0..255 } == true }
+        }
+        return v.isNotEmpty() && v.contains(':') && v.all { it == ':' || it.isLetterOrDigit() }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -200,6 +231,7 @@ private fun Dashboard(
     isAllow: Boolean,
     updating: Boolean,
     upstreamDraft: String,
+    status: String,
     message: String?,
     onToggleVpn: () -> Unit,
     onUpdateLists: () -> Unit,
@@ -241,16 +273,35 @@ private fun Dashboard(
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
                 ) {
-                    Text(
-                        if (running) "Running" else "Stopped",
-                        style = MaterialTheme.typography.headlineLarge
-                    )
-                    Spacer(Modifier.size(8.dp))
-                    Text("Blocked: $blocked    Allowed: $allowed")
-                    Text("Blocklist entries: $totalEntries")
-                    Spacer(Modifier.size(24.dp))
+                    val isFailed = status.startsWith("Failed")
+                    val pillColor = when {
+                        running -> MaterialTheme.colorScheme.primaryContainer
+                        isFailed -> MaterialTheme.colorScheme.errorContainer
+                        else -> MaterialTheme.colorScheme.surfaceVariant
+                    }
+                    val onPill = when {
+                        running -> MaterialTheme.colorScheme.onPrimaryContainer
+                        isFailed -> MaterialTheme.colorScheme.onErrorContainer
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                    val pillText = when {
+                        running -> "Running"
+                        status.startsWith("Failed") -> "Failed"
+                        status.startsWith("Waiting") -> "Waiting"
+                        status.startsWith("Starting") || status.startsWith("Stopping") -> status
+                        else -> "Stopped"
+                    }
+                    Surface(shape = CircleShape, color = pillColor) {
+                        Text(
+                            pillText,
+                            color = onPill,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+                    }
+
                     Button(
                         onClick = onToggleVpn,
                         modifier = Modifier.size(180.dp),
@@ -261,11 +312,25 @@ private fun Dashboard(
                             style = MaterialTheme.typography.titleLarge
                         )
                     }
-                    Spacer(Modifier.size(16.dp))
+
                     Text(
-                        if (running) "Filtering DNS queries locally" else "Start the filter to block ads",
-                        style = MaterialTheme.typography.bodySmall
+                        if (running) "Tap Stop to disable filtering" else "Tap Start to block ads locally",
+                        style = MaterialTheme.typography.bodyMedium
                     )
+
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Statistics", style = MaterialTheme.typography.titleSmall)
+                            StatRow("Blocked", blocked.toString())
+                            StatRow("Allowed", allowed.toString())
+                            StatRow("Blocklist entries", totalEntries.toString())
+                            Text(
+                                status.ifBlank { "Tap Start to begin" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
                 if (message != null) {
                     Text(
@@ -356,5 +421,17 @@ private fun Dashboard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun StatRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
     }
 }
