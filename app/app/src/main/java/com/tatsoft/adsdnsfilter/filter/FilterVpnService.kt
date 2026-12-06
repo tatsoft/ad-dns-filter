@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.SharedPreferences
+import android.net.ConnectivityManager
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -40,6 +41,7 @@ class FilterVpnService : VpnService() {
     private var thread: Thread? = null
     private lateinit var prefs: SharedPreferences
     private var upstream = "8.8.8.8"
+    private var fallbackDns: List<String> = emptyList()
     private var blockedCount = 0
     private var allowedCount = 0
 
@@ -78,6 +80,15 @@ class FilterVpnService : VpnService() {
     private fun startLoop() {
         running.set(true)
         isRunning = true
+        fallbackDns = try {
+            val cm = getSystemService(ConnectivityManager::class.java)
+            cm.activeNetwork?.let { net ->
+                cm.getLinkProperties(net)?.dnsServers?.mapNotNull { it.hostAddress }
+                    ?.filterNot { it.contains(':') } ?: emptyList()
+            } ?: emptyList()
+        } catch (t: Throwable) {
+            emptyList()
+        }
         val pfd = try {
             val builder = Builder()
                 .setSession(applicationContext.getString(R.string.session))
@@ -197,9 +208,9 @@ class FilterVpnService : VpnService() {
             null
         }
         if (upstreamResponse == null) {
-            // SERVFAIL instead of hanging the client
-            blockedCount++
-            return respond(buf, ihl, Dns.buildBlocked(query))
+            // Upstream DNS unavailable: drop the query instead of faking a block,
+            // otherwise a transient DNS failure looks like the app blocks everything.
+            return null
         }
         allowedCount++
         return respond(buf, ihl, upstreamResponse)
@@ -247,22 +258,25 @@ class FilterVpnService : VpnService() {
     }
 
     private fun forward(query: ByteArray): ByteArray? {
-        val socket = DatagramSocket()
-        return try {
-            protect(socket)
-            val address = InetAddress.getByName(upstream)
-            socket.connect(address, 53)
-            socket.send(DatagramPacket(query, query.size))
-            val buffer = ByteArray(4096)
-            val packet = DatagramPacket(buffer, buffer.size)
-            socket.receive(packet)
-            if (packet.length < 12) null else buffer.copyOf(packet.length)
-        } catch (t: Throwable) {
-            Log.w(TAG, "forward error", t)
-            null
-        } finally {
-            socket.close()
+        for (dns in listOf(upstream) + fallbackDns) {
+            val socket = DatagramSocket()
+            try {
+                socket.soTimeout = 1500
+                protect(socket)
+                val address = InetAddress.getByName(dns)
+                socket.connect(address, 53)
+                socket.send(DatagramPacket(query, query.size))
+                val buffer = ByteArray(4096)
+                val packet = DatagramPacket(buffer, buffer.size)
+                socket.receive(packet)
+                if (packet.length >= 12) return buffer.copyOf(packet.length)
+            } catch (t: Throwable) {
+                Log.w(TAG, "forward error via $dns", t)
+            } finally {
+                socket.close()
+            }
         }
+        return null
     }
 
     private fun stopLoop() {
