@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">فلتر DNS الإعلاني</string>
+
+    <string name="status_running">يعمل</string>
+    <string name="status_stopped">متوقف</string>
+    <string name="status_failed">فشل</string>
+    <string name="status_waiting">في الانتظار</string>
+    <string name="status_starting">جارٍ البدء</string>
+    <string name="status_stopping">جارٍ الإيقاف</string>
+
+    <string name="start">ابدأ</string>
+    <string name="stop">أوقف</string>
+    <string name="start_hint">ابدأ لمنع الإعلانات محليًا</string>
+    <string name="stop_hint">أوقف لإيقاف التصفية</string>
+    <string name="tap_start">ابدأ لبدء التصفية</string>
+    <string name="statistics">الإحصائيات</string>
+    <string name="blocked">محجوب</string>
+    <string name="allowed">مسموح</string>
+    <string name="blocklist_entries">مدخلات القائمة</string>
+    <string name="update_result">%1$d مدخلات قائمة</string>
+
+    <string name="update">تحديث</string>
+    <string name="updating">جارٍ التحديث…</string>
+    <string name="settings">الإعدادات</string>
+    <string name="back">رجوع</string>
+
+    <string name="upstream_dns">خادم DNS الأمامي</string>
+    <string name="upstream_desc">تُحوّل الاستعلامات غير المحجوبة إلى هنا. أعد تشغيل الشبكة الافتراضية لتطبيق التغيير.</string>
+    <string name="dns_server">خادم DNS</string>
+    <string name="save">حفظ</string>
+
+    <string name="blocklist">القائمة</string>
+    <string name="downloaded_custom">تم التحميل: %1$d    قواعد مخصصة: %2$d</string>
+    <string name="update_lists">تحديث القوائم</string>
+    <string name="clear_custom">مسح المخصص</string>
+    <string name="sources_count">المصادر (%1$d)</string>
+    <string name="excluded_apps_count">التطبيقات المستبعدة (%1$d)</string>
+    <string name="no_custom_rules">لا توجد قواعد مخصصة</string>
+    <string name="allow_domain">سمّح بـ %1$s</string>
+    <string name="block_domain">احجب %1$s</string>
+    <string name="delete">حذف</string>
+
+    <string name="add_rule">إضافة قاعدة</string>
+    <string name="allowed_domain">نطاق مسموح</string>
+    <string name="blocked_domain">نطاق محجوب</string>
+    <string name="allow">اسمح</string>
+    <string name="block">احجب</string>
+    <string name="blocking_mode">وضع الحجب</string>
+    <string name="allow_mode">وضع السماح</string>
+
+    <string name="blocklist_sources">مصادر القائمة</string>
+    <string name="sources_desc">كل مصدر هو قائمة hosts. تُحمّل المصادر المفعّلة عند تحديث القائمة وعند تشغيل التطبيق.</string>
+    <string name="remove">إزالة</string>
+    <string name="add_a_source">إضافة مصدر</string>
+    <string name="url_to_hosts">رابط قائمة hosts</string>
+    <string name="add_source">إضافة مصدر</string>
+
+    <string name="excluded_apps">التطبيقات المستبعدة</string>
+    <string name="search_apps">البحث في التطبيقات</string>
+    <string name="no_apps_found">لا توجد تطبيقات</string>
+    <string name="excluded_desc">%1$d تطبيق مستبعد. تُعاد تشغيل الشبكة الافتراضية لتطبيق التغيير.</string>
+    <string name="clear">مسح</string>
+
+    <string name="language">اللغة</string>
+    <string name="english">الإنجليزية</string>
+    <string name="arabic">العربية</string>
+    <string name="theme">المظهر</string>
+    <string name="system">النظام</string>
+    <string name="light">فاتح</string>
+    <string name="dark">داكن</string>
+
+    <string name="waiting_vpn">في انتظار تصريح VPN…</string>
+    <string name="vpn_denied">لم يُسمح بتصريح VPN</string>
+    <string name="invalid_url">أدخل عنوان http(s) صالحًا</string>
+    <string name="duplicate_source">هذا المصدر موجود مسبقًا</string>
+    <string name="saved_restart">تم الحفظ. أعد تشغيل الشبكة الافتراضية لتطبيق التغيير.</string>
+    <string name="invalid_dns">أدخل خادم DNS صالحًا IPv4/IPv6 (مثل 8.8.8.8)</string>
+    <string name="rule_added">تمت إضافة القاعدة: %1$s</string>
+    <string name="rule_removed">تم حذف القاعدة: %1$s</string>
+    <string name="rules_cleared">تم مسح القواعد المخصصة</string>
+    <string name="apps_updated">تم تحديث التطبيقات المستبعدة</string>
+    <string name="apps_cleared">تم مسح التطبيقات المستبعدة</string>
+
+    <string name="vpn_permission_required">يتطلب تصريح VPN — ابدأ من التطبيق</string>
+    <string name="failed_start">تعذّر بدء الشبكة الافتراضية: %1$s</string>
+    <string name="failed_tunnel">تعذّر بدء الشبكة الافتراضية: لم يُنشأ النفق</string>
+    <string name="running_detail">جارٍ تصفية DNS عبر %1$s</string>
+
+    <string name="tile_on">فلتر DNS: مفعّل</string>
+    <string name="tile_off">فلتر DNS</string>
+
+    <string name="notif_channel">فلتر DNS</string>
+    <string name="notif_title">فلتر DNS نشط</string>
+    <string name="notif_text">يتم حجب استعلامات DNS محليًا</string>
+    <string name="notif_stop">إيقاف</string>
+    <string name="session">فلتر DNS</string>
+</resources>

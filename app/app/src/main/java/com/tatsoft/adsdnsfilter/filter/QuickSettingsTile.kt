@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
 import com.tatsoft.adsdnsfilter.MainActivity
+import com.tatsoft.adsdnsfilter.R
 
 /** Quick Settings tile: tap to start/stop the DNS filter. */
 class QuickSettingsTile : TileService() {
@@ -47,7 +48,7 @@ class QuickSettingsTile : TileService() {
         val active = FilterVpnService.isRunning
         val tile = getQsTile()
         tile.state = if (active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.label = if (active) "Ad DNS Filter: On" else "Ad DNS Filter"
+        tile.label = if (active) getString(R.string.tile_on) else getString(R.string.tile_off)
         tile.updateTile()
     }
 }

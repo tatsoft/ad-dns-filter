@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ad DNS Filter</string>
+
+    <string name="status_running">Running</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="status_failed">Failed</string>
+    <string name="status_waiting">Waiting</string>
+    <string name="status_starting">Starting</string>
+    <string name="status_stopping">Stopping</string>
+
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="start_hint">Tap Start to block ads locally</string>
+    <string name="stop_hint">Tap Stop to disable filtering</string>
+    <string name="tap_start">Tap Start to begin</string>
+    <string name="statistics">Statistics</string>
+    <string name="blocked">Blocked</string>
+    <string name="allowed">Allowed</string>
+    <string name="blocklist_entries">Blocklist entries</string>
+    <string name="update_result">%1$d blocklist entries</string>
+
+    <string name="update">Update</string>
+    <string name="updating">Updating…</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+
+    <string name="upstream_dns">Upstream DNS</string>
+    <string name="upstream_desc">Queries that are not blocked are forwarded here. Restart the VPN to apply.</string>
+    <string name="dns_server">DNS server</string>
+    <string name="save">Save</string>
+
+    <string name="blocklist">Blocklist</string>
+    <string name="downloaded_custom">Downloaded: %1$d    Custom rules: %2$d</string>
+    <string name="update_lists">Update lists</string>
+    <string name="clear_custom">Clear custom</string>
+    <string name="sources_count">Sources (%1$d)</string>
+    <string name="excluded_apps_count">Excluded apps (%1$d)</string>
+    <string name="no_custom_rules">No custom rules</string>
+    <string name="allow_domain">allow %1$s</string>
+    <string name="block_domain">block %1$s</string>
+    <string name="delete">Delete</string>
+
+    <string name="add_rule">Add rule</string>
+    <string name="allowed_domain">Allowed domain</string>
+    <string name="blocked_domain">Blocked domain</string>
+    <string name="allow">Allow</string>
+    <string name="block">Block</string>
+    <string name="blocking_mode">Blocking mode</string>
+    <string name="allow_mode">Allow mode</string>
+
+    <string name="blocklist_sources">Blocklist sources</string>
+    <string name="sources_desc">Each source is a hosts list. Enabled sources are downloaded when the list updates and when the app starts.</string>
+    <string name="remove">Remove</string>
+    <string name="add_a_source">Add a source</string>
+    <string name="url_to_hosts">URL to a hosts list</string>
+    <string name="add_source">Add source</string>
+
+    <string name="excluded_apps">Excluded apps</string>
+    <string name="search_apps">Search apps</string>
+    <string name="no_apps_found">No apps found</string>
+    <string name="excluded_desc">%1$d apps excluded. The VPN restarts to apply changes.</string>
+    <string name="clear">Clear</string>
+
+    <string name="language">Language</string>
+    <string name="english">English</string>
+    <string name="arabic">Arabic</string>
+    <string name="theme">Theme</string>
+    <string name="system">System</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
+
+    <string name="waiting_vpn">Waiting for VPN permission…</string>
+    <string name="vpn_denied">VPN permission was denied</string>
+    <string name="invalid_url">Enter a valid http(s) URL</string>
+    <string name="duplicate_source">That source is already listed</string>
+    <string name="saved_restart">Saved. Restart the VPN to apply.</string>
+    <string name="invalid_dns">Enter a valid IPv4/IPv6 DNS server (e.g. 8.8.8.8)</string>
+    <string name="rule_added">Rule added: %1$s</string>
+    <string name="rule_removed">Rule removed: %1$s</string>
+    <string name="rules_cleared">Custom rules cleared</string>
+    <string name="apps_updated">Excluded apps updated</string>
+    <string name="apps_cleared">Excluded apps cleared</string>
+
+    <string name="vpn_permission_required">VPN permission required — tap Start in the app</string>
+    <string name="failed_start">Failed to start the VPN: %1$s</string>
+    <string name="failed_tunnel">Failed to start the VPN: no tunnel was created</string>
+    <string name="running_detail">Filtering DNS via %1$s</string>
+
+    <string name="tile_on">Ad DNS Filter: On</string>
+    <string name="tile_off">Ad DNS Filter</string>
+
+    <string name="notif_channel">Ad DNS Filter</string>
+    <string name="notif_title">Ad DNS Filter active</string>
+    <string name="notif_text">Blocking DNS queries locally</string>
+    <string name="notif_stop">Stop</string>
+    <string name="session">Ad DNS Filter</string>
+</resources>

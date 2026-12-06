@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import com.tatsoft.adsdnsfilter.MainActivity
+import com.tatsoft.adsdnsfilter.R
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
@@ -51,19 +52,19 @@ class FilterVpnService : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                setStatus("Stopping…")
+                setStatus("stopping")
                 stopLoop()
                 stopForeground(Service.STOP_FOREGROUND_REMOVE)
                 stopSelf()
-                setStatus("Stopped")
+                setStatus("stopped")
                 return START_NOT_STICKY
             }
             ACTION_START -> {
                 if (running.get()) return START_STICKY
-                setStatus("Starting…")
+                setStatus("starting")
                 if (thread != null || vpn != null) stopLoop()
                 if (prepare(this) != null) {
-                    setStatus("VPN permission required — tap Start in the app")
+                    setStatus("waiting", applicationContext.getString(R.string.vpn_permission_required))
                     stopLoop()
                     return START_NOT_STICKY
                 }
@@ -79,7 +80,7 @@ class FilterVpnService : VpnService() {
         isRunning = true
         val pfd = try {
             val builder = Builder()
-                .setSession("Ad DNS Filter")
+                .setSession(applicationContext.getString(R.string.session))
                 .addAddress("10.0.0.2", 32)
                 .addDnsServer(upstream)
                 .addRoute(upstream, 32)
@@ -96,20 +97,20 @@ class FilterVpnService : VpnService() {
             Log.e(TAG, "establish failed", t)
             running.set(false)
             isRunning = false
-            setStatus("Failed to start the VPN: ${t.message ?: "unknown error"}")
+            setStatus("failed", applicationContext.getString(R.string.failed_start, t.message ?: "unknown error"))
             stopForeground(true)
             stopSelf()
             return
         } ?: run {
             running.set(false)
             isRunning = false
-            setStatus("Failed to start the VPN: no tunnel was created")
+            setStatus("failed", applicationContext.getString(R.string.failed_tunnel))
             stopForeground(true)
             stopSelf()
             return
         }
         vpn = pfd
-        setStatus("Running — filtering DNS via $upstream")
+        setStatus("running", applicationContext.getString(R.string.running_detail, upstream))
         val input = FileInputStream(pfd.fileDescriptor)
         val output = FileOutputStream(pfd.fileDescriptor)
         val buf = ByteArray(65535)
@@ -148,16 +149,16 @@ class FilterVpnService : VpnService() {
             isRunning = false
             stopForeground(true)
             if (Thread.currentThread() === thread && wasRunning) stopSelf()
-            setStatus("Stopped")
+            setStatus("stopped")
             Log.i(TAG, "filter loop stopped")
         }
         thread = t
         t.start()
     }
 
-    private fun setStatus(msg: String) {
-        prefs.edit().putString("status", msg).apply()
-        Log.i(TAG, "status: $msg")
+    private fun setStatus(code: String, detail: String = "") {
+        prefs.edit().putString("status", code).putString("status_detail", detail).apply()
+        Log.i(TAG, "status: $code — $detail")
     }
 
     private fun persistStats() {
@@ -285,7 +286,11 @@ class FilterVpnService : VpnService() {
     private fun buildNotification(): Notification {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
-            val channel = NotificationChannel(CHANNEL, "Ad DNS Filter", NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(
+                CHANNEL,
+                applicationContext.getString(R.string.notif_channel),
+                NotificationManager.IMPORTANCE_LOW
+            )
             nm.createNotificationChannel(channel)
         }
         val open = PendingIntent.getActivity(
@@ -302,11 +307,11 @@ class FilterVpnService : VpnService() {
             Notification.Builder(this)
         }
         return builder
-            .setContentTitle("Ad DNS Filter active")
-            .setContentText("Blocking DNS queries locally")
+            .setContentTitle(applicationContext.getString(R.string.notif_title))
+            .setContentText(applicationContext.getString(R.string.notif_text))
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentIntent(open)
-            .addAction(0, "Stop", stopPending)
+            .addAction(0, applicationContext.getString(R.string.notif_stop), stopPending)
             .build()
     }
 
