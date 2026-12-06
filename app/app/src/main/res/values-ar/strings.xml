@@ -95,4 +95,30 @@
     <string name="notif_text">يتم حجب استعلامات DNS محليًا</string>
     <string name="notif_stop">إيقاف</string>
     <string name="session">فلتر DNS</string>
+
+    <string name="home">الرئيسية</string>
+    <string name="lists">القوائم</string>
+    <string name="sources">المصادر</string>
+    <string name="apps">التطبيقات</string>
+    <string name="logs">السجل</string>
+    <string name="search_logs">بحث في السجل</string>
+    <string name="no_logs">لا توجد استعلامات محجوبة بعد</string>
+    <string name="clear_log">مسح السجل</string>
+    <string name="log_cleared">تم مسح السجل</string>
+    <string name="domain_allowed">تم السماح بالنطاق: %1$s</string>
+    <string name="stats_reset">تم تصفير الإحصائيات</string>
+    <string name="reset_stats">تصفير الإحصائيات</string>
+    <string name="no_lists_yet">لم تُحمّل أي قائمة بعد</string>
+    <string name="download_lists">تحميل القوائم</string>
+    <string name="update_failed">تعذّر تحميل القوائم</string>
+    <string name="last_updated">آخر تحديث</string>
+    <string name="never">أبدًا</string>
+    <string name="onboarding_title">ابدأ بحجب الإعلانات محليًا</string>
+    <string name="onboarding_text">هذا التطبيق يصفّي حركة DNS محليًا. منح تصريح VPN، ثم حمّل قائمة حجب، ثم ابدأ.</string>
+    <string name="onboarding_step1">منح تصريح VPN</string>
+    <string name="onboarding_step2">حمّل قوائم الحجب</string>
+    <string name="onboarding_step3">ابدأ التصفية</string>
+    <string name="onboarding_start">لنبدأ</string>
+    <string name="dynamic_colors">ألوان ديناميكية</string>
+    <string name="custom_rules">القواعد المخصصة</string>
 </resources>

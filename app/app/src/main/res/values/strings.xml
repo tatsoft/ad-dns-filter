@@ -95,4 +95,30 @@
     <string name="notif_text">Blocking DNS queries locally</string>
     <string name="notif_stop">Stop</string>
     <string name="session">Ad DNS Filter</string>
+
+    <string name="home">Home</string>
+    <string name="lists">Lists</string>
+    <string name="sources">Sources</string>
+    <string name="apps">Apps</string>
+    <string name="logs">Log</string>
+    <string name="search_logs">Search log</string>
+    <string name="no_logs">No blocked queries yet</string>
+    <string name="clear_log">Clear log</string>
+    <string name="log_cleared">Log cleared</string>
+    <string name="domain_allowed">Domain allowed: %1$s</string>
+    <string name="stats_reset">Statistics cleared</string>
+    <string name="reset_stats">Reset statistics</string>
+    <string name="no_lists_yet">No blocklist downloaded yet</string>
+    <string name="download_lists">Download lists</string>
+    <string name="update_failed">Could not download the blocklist</string>
+    <string name="last_updated">Last updated</string>
+    <string name="never">Never</string>
+    <string name="onboarding_title">Start blocking ads locally</string>
+    <string name="onboarding_text">This app filters DNS traffic locally. Grant VPN permission, download a blocklist, then start.</string>
+    <string name="onboarding_step1">Grant VPN permission</string>
+    <string name="onboarding_step2">Download blocklist lists</string>
+    <string name="onboarding_step3">Start filtering</string>
+    <string name="onboarding_start">Get started</string>
+    <string name="dynamic_colors">Dynamic colors</string>
+    <string name="custom_rules">Custom rules</string>
 </resources>

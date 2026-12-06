@@ -14,11 +14,15 @@ import android.os.ParcelFileDescriptor
 import android.util.Log
 import com.tatsoft.adsdnsfilter.MainActivity
 import com.tatsoft.adsdnsfilter.R
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 class FilterVpnService : VpnService() {
@@ -31,6 +35,9 @@ class FilterVpnService : VpnService() {
         private const val PREFS = "filter"
         private const val KEY_UPSTREAM = "upstream"
         const val EXTRA_UPSTREAM = "upstream"
+        private const val KEY_LOG = "blocked_log"
+        private const val MAX_LOG = 200
+        const val CLEAR_LOG_REQUEST = "clear_log_request"
 
         @JvmStatic
         var isRunning = false
@@ -42,6 +49,9 @@ class FilterVpnService : VpnService() {
     private lateinit var prefs: SharedPreferences
     private var upstream = "8.8.8.8"
     private var fallbackDns: List<String> = emptyList()
+    private val logLock = Any()
+    private val blockedLog = ArrayDeque<Pair<String, Long>>()
+    private val logExecutor = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "dns-log") }
     private var blockedCount = 0
     private var allowedCount = 0
 
@@ -49,6 +59,7 @@ class FilterVpnService : VpnService() {
         super.onCreate()
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         upstream = prefs.getString(KEY_UPSTREAM, "8.8.8.8") ?: "8.8.8.8"
+        logExecutor.scheduleWithFixedDelay({ persistLog() }, 2, 2, TimeUnit.SECONDS)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -183,6 +194,25 @@ class FilterVpnService : VpnService() {
             .apply()
     }
 
+    private fun logBlocked(domain: String) {
+        synchronized(logLock) {
+            blockedLog.addLast(domain to System.currentTimeMillis())
+            while (blockedLog.size > MAX_LOG) blockedLog.removeFirst()
+        }
+    }
+
+    private fun persistLog() {
+        if (prefs.getBoolean(CLEAR_LOG_REQUEST, false)) {
+            synchronized(logLock) { blockedLog.clear() }
+            prefs.edit().putBoolean(CLEAR_LOG_REQUEST, false).apply()
+        }
+        val arr = JSONArray()
+        synchronized(logLock) {
+            blockedLog.forEach { (d, t) -> arr.put(JSONObject().put("d", d).put("t", t)) }
+        }
+        prefs.edit().putString(KEY_LOG, arr.toString()).apply()
+    }
+
     private fun handlePacket(buf: ByteArray, len: Int): ByteArray? {
         if (len < 20) return null
         if ((buf[0].toInt() and 0xF0) != 0x40) return null // IPv4 only for now
@@ -199,6 +229,7 @@ class FilterVpnService : VpnService() {
         val blocked = Blocklist.isBlocked(query.qname)
         if (blocked) {
             blockedCount++
+            logBlocked(query.qname)
             return respond(buf, ihl, Dns.buildBlocked(query))
         }
         val upstreamResponse = try {
@@ -295,6 +326,8 @@ class FilterVpnService : VpnService() {
 
     override fun onDestroy() {
         stopLoop()
+        persistLog()
+        logExecutor.shutdown()
         super.onDestroy()
     }
 
