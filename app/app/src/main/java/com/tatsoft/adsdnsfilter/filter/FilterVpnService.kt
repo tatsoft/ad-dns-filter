@@ -78,7 +78,7 @@ class FilterVpnService : VpnService() {
         running.set(true)
         isRunning = true
         val pfd = try {
-            Builder()
+            val builder = Builder()
                 .setSession("Ad DNS Filter")
                 .addAddress("10.0.0.2", 32)
                 .addDnsServer(upstream)
@@ -88,7 +88,10 @@ class FilterVpnService : VpnService() {
                 .addRoute("1.0.0.1", 32)
                 .addRoute("9.9.9.9", 32)
                 .addRoute("149.112.112.112", 32)
-                .establish()
+            prefs.getStringSet("excluded_apps", emptySet())?.forEach { pkg ->
+                runCatching { builder.addDisallowedApplication(pkg) }
+            }
+            builder.establish()
         } catch (t: Throwable) {
             Log.e(TAG, "establish failed", t)
             running.set(false)
