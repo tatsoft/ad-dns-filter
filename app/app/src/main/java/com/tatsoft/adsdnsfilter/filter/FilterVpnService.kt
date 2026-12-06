@@ -80,6 +80,7 @@ class FilterVpnService : VpnService() {
         val pfd = try {
             Builder()
                 .setSession("Ad DNS Filter")
+                .addAddress("10.0.0.2", 32)
                 .addDnsServer(upstream)
                 .addRoute(upstream, 32)
                 .addRoute("8.8.4.4", 32)
