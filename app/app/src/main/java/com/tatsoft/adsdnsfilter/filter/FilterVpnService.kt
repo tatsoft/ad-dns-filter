@@ -290,10 +290,16 @@ class FilterVpnService : VpnService() {
     }
 
     private fun forward(query: ByteArray): ByteArray? {
-        for (dns in listOf(upstream) + fallbackDns) {
+        val candidates = (listOf(upstream) + fallbackDns + listOf(
+            "8.8.4.4", "1.1.1.1", "1.0.0.1", "9.9.9.9",
+            "149.112.112.112", "208.67.222.222", "208.67.220.220"
+        )).filter { it.isNotBlank() }.distinct()
+        val deadline = System.currentTimeMillis() + 4_000
+        for (dns in candidates) {
+            if (System.currentTimeMillis() > deadline) break
             val socket = DatagramSocket()
             try {
-                socket.soTimeout = 1500
+                socket.soTimeout = if (dns == upstream) 1_500 else 700
                 protect(socket)
                 val address = InetAddress.getByName(dns)
                 socket.connect(address, 53)

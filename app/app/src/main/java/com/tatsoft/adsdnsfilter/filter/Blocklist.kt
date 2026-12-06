@@ -29,6 +29,7 @@ object Blocklist {
     private val loadExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "blocklist-load") }
     private val downloadedLoad = CountDownLatch(1)
     @Volatile private var initialized = false
+    private const val CACHE_VERSION = 2
 
     @Synchronized
     fun init(context: Context) {
@@ -36,6 +37,13 @@ object Blocklist {
         val app = context.applicationContext
         prefs = app.getSharedPreferences("rules", Context.MODE_PRIVATE)
         downloadedFile = File(app.filesDir, "blocklist_downloaded.txt")
+        if (prefs.getInt("cache_version", 1) < CACHE_VERSION) {
+            // Drop lists downloaded by the previous build. They may contain a
+            // bad entry or an over-broad source; start with the small bundled
+            // list and let the user re-enable sources deliberately.
+            downloadedFile.delete()
+            prefs.edit().putInt("cache_version", CACHE_VERSION).apply()
+        }
         val custom = prefs.getStringSet("custom_blocked", emptySet())?.map { it.lowercase() } ?: emptySet()
         val allow = prefs.getStringSet("custom_allowed", emptySet())?.map { it.lowercase() } ?: emptySet()
         synchronized(lock) {
