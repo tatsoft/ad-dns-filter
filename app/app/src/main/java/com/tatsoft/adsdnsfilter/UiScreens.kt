@@ -71,36 +71,43 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun OnboardingScreen(onStart: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_tile),
-            contentDescription = null,
-            modifier = Modifier.size(110.dp),
-            tint = Color.Unspecified
-        )
-        Spacer(Modifier.height(16.dp))
-        Text(
-            stringResource(R.string.onboarding_title),
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(R.string.onboarding_text),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(24.dp))
-        StepRow(1, stringResource(R.string.onboarding_step1))
-        StepRow(2, stringResource(R.string.onboarding_step2))
-        StepRow(3, stringResource(R.string.onboarding_step3))
-        Spacer(Modifier.height(24.dp))
-        Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.onboarding_start))
+        Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_tile),
+                contentDescription = null,
+                modifier = Modifier.size(110.dp),
+                tint = Color.Unspecified
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                stringResource(R.string.onboarding_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.onboarding_text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(24.dp))
+            StepRow(1, stringResource(R.string.onboarding_step1))
+            StepRow(2, stringResource(R.string.onboarding_step2))
+            StepRow(3, stringResource(R.string.onboarding_step3))
+            Spacer(Modifier.height(24.dp))
+            Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.onboarding_start))
+            }
         }
     }
 }
@@ -117,11 +124,20 @@ private fun StepRow(number: Int, text: String) {
             modifier = Modifier.size(32.dp)
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("$number", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    "$number",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             }
         }
         Spacer(Modifier.width(12.dp))
-        Text(text, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 
