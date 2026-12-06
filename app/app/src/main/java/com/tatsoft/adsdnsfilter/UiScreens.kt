@@ -1,11 +1,14 @@
 package com.tatsoft.adsdnsfilter
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,8 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -40,13 +41,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
@@ -118,142 +123,462 @@ private fun StepRow(number: Int, text: String) {
 
 @Composable
 fun HomeScreen(app: AppController, onToggleVpn: () -> Unit) {
-    val haptic = LocalHapticFeedback.current
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+    LaunchedEffect(Unit) {
+        app.loadLogs()
+        while (true) {
+            delay(5000)
+            app.loadLogs()
+        }
+    }
+    val recent = app.logs.value.takeLast(5).reversed()
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        app.message.value?.let { MessageBanner(it) }
-        Column(
-            modifier = Modifier.weight(1f),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
-        ) {
-            val status = app.status.value
-            val pillText = statusLabel(status)
-            val pillColor = when {
-                app.running.value -> MaterialTheme.colorScheme.primaryContainer
-                status == "failed" -> MaterialTheme.colorScheme.errorContainer
-                else -> MaterialTheme.colorScheme.surfaceVariant
-            }
-            val onPill = when {
-                app.running.value -> MaterialTheme.colorScheme.onPrimaryContainer
-                status == "failed" -> MaterialTheme.colorScheme.onErrorContainer
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            }
-            Surface(shape = CircleShape, color = pillColor) {
+        item { AppMessage(app) }
+        item { StatusHero(app, onToggleVpn) }
+        if (app.totalEntries.value == 0) {
+            item { EmptyStateCard(app) { app.updateLists() } }
+        } else {
+            item { BlocklistCard(app) { app.updateLists() } }
+            item { StatsGrid(app) }
+        }
+        item { RecentBlocksCard(app, recent) { app.screen = SCREEN_LOGS } }
+        item { Spacer(Modifier.height(4.dp)) }
+    }
+}
+
+@Composable
+private fun StatusHero(app: AppController, onToggleVpn: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    val status = app.status.value
+    val running = app.running.value
+    val failed = status == "failed"
+    val dotColor = when {
+        running -> MaterialTheme.colorScheme.primary
+        failed -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.outline
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(12.dp).background(dotColor, CircleShape))
+                Spacer(Modifier.width(10.dp))
                 Text(
-                    pillText,
-                    color = onPill,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    statusLabel(status),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
                 )
+                if (app.updating.value) {
+                    Text(
+                        stringResource(R.string.updating),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
+            Text(
+                if (app.statusDetail.value.isNotBlank()) app.statusDetail.value else stringResource(R.string.start_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Button(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onToggleVpn()
                 },
-                modifier = Modifier.size(180.dp),
-                shape = CircleShape
+                modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
                 Text(
-                    if (app.running.value) stringResource(R.string.stop) else stringResource(R.string.start),
-                    style = MaterialTheme.typography.titleLarge
+                    if (running) stringResource(R.string.stop) else stringResource(R.string.start),
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
             Text(
-                if (app.running.value) stringResource(R.string.stop_hint) else stringResource(R.string.start_hint),
-                style = MaterialTheme.typography.bodyMedium
+                if (running) stringResource(R.string.stop_hint) else stringResource(R.string.start_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth()
             )
-            if (app.updating.value) LinearProgressIndicator(Modifier.fillMaxWidth())
-            else Spacer(Modifier.height(1.dp))
+            if (app.updating.value) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
         }
-        if (app.totalEntries.value == 0) {
-            EmptyStateCard(app) { app.updateLists() }
-        } else {
-            StatsGrid(app)
+    }
+}
+
+@Composable
+private fun BlocklistCard(app: AppController, onUpdate: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.blocklist),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Text(
+                        app.totalEntries.value.toString(),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            Text(
+                stringResource(R.string.downloaded_custom, app.downloaded.value, app.customCount.value),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Text(
                 stringResource(R.string.last_updated) + ": " + app.formatTime(app.lastUpdate.value),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onUpdate,
+                    enabled = !app.updating.value,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(if (app.updating.value) stringResource(R.string.updating) else stringResource(R.string.update_lists))
+                }
+                TextButton(onClick = { app.screen = SCREEN_LOGS }) {
+                    Text(stringResource(R.string.view_log))
+                }
+            }
+            app.lastError.value?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatsGrid(app: AppController) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatBox(
+                Modifier.weight(1f),
+                stringResource(R.string.blocked),
+                app.blocked.value.toString(),
+                MaterialTheme.colorScheme.error
+            )
+            Spacer(Modifier.width(8.dp))
+            StatBox(
+                Modifier.weight(1f),
+                stringResource(R.string.allowed),
+                app.allowed.value.toString(),
+                MaterialTheme.colorScheme.primary
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatBox(
+                Modifier.weight(1f),
+                stringResource(R.string.blocklist_entries),
+                app.totalEntries.value.toString(),
+                MaterialTheme.colorScheme.secondary
+            )
+            Spacer(Modifier.width(8.dp))
+            StatBox(
+                Modifier.weight(1f),
+                stringResource(R.string.sources),
+                app.sources.value.count { it.enabled }.toString(),
+                MaterialTheme.colorScheme.tertiary
             )
         }
     }
 }
 
 @Composable
-fun ListsScreen(app: AppController, onOpenLogs: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        app.message.value?.let { MessageBanner(it) }
-        SectionCard(stringResource(R.string.upstream_dns)) {
-            Text(stringResource(R.string.upstream_desc), style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(
-                value = app.upstreamDraft.value,
-                onValueChange = { app.upstreamDraft.value = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text(stringResource(R.string.dns_server)) }
-            )
-            Button(onClick = { app.saveUpstream() }) { Text(stringResource(R.string.save)) }
-        }
-        SectionCard(stringResource(R.string.blocklist)) {
-            Text(
-                stringResource(R.string.downloaded_custom, app.downloaded.value, app.customCount.value),
-                style = MaterialTheme.typography.bodySmall
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { app.updateLists() }, enabled = !app.updating.value) {
-                    Text(if (app.updating.value) stringResource(R.string.updating) else stringResource(R.string.update_lists))
-                }
-                TextButton(onClick = { app.clearRules() }) { Text(stringResource(R.string.clear_custom)) }
+private fun RecentBlocksCard(
+    app: AppController,
+    recent: List<BlockedLog>,
+    onOpenLogs: () -> Unit
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.recent_blocks),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = onOpenLogs) { Text(stringResource(R.string.view_log)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onOpenLogs) { Text(stringResource(R.string.logs)) }
-                TextButton(onClick = { app.resetStats() }) { Text(stringResource(R.string.reset_stats)) }
-            }
-        }
-        SectionCard(stringResource(R.string.custom_rules)) {
-            if (app.rules.value.isEmpty()) {
-                Text(stringResource(R.string.no_custom_rules), style = MaterialTheme.typography.bodySmall)
+            if (recent.isEmpty()) {
+                Text(
+                    stringResource(R.string.no_recent_blocks),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             } else {
-                app.rules.value.forEach { (d, allow) ->
-                    val label = if (allow) stringResource(R.string.allow_domain, d)
-                    else stringResource(R.string.block_domain, d)
+                recent.forEach { log ->
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(label, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { app.removeRule(d, allow) }) {
-                            Text(stringResource(R.string.delete))
+                        Box(
+                            Modifier.size(8.dp).background(MaterialTheme.colorScheme.error, CircleShape)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                log.domain,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                app.formatTime(log.time),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        TextButton(onClick = { app.allowDomain(log.domain) }) {
+                            Text(stringResource(R.string.allow))
                         }
                     }
                 }
             }
         }
-        SectionCard(stringResource(R.string.add_rule)) {
-            OutlinedTextField(
-                value = app.domain.value,
-                onValueChange = { app.domain.value = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = {
-                    Text(if (app.isAllow.value) stringResource(R.string.allowed_domain) else stringResource(R.string.blocked_domain))
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { app.addRule() })
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { app.addRule() }) {
-                    Text(if (app.isAllow.value) stringResource(R.string.allow) else stringResource(R.string.block))
+    }
+}
+
+@Composable
+private fun StatBox(
+    modifier: Modifier = Modifier,
+    label: String,
+    value: String,
+    accent: Color
+) {
+    Card(modifier) {
+        Column {
+            Box(Modifier.fillMaxWidth().height(4.dp).background(accent))
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+fun ListsScreen(app: AppController, onOpenLogs: () -> Unit) {
+    var ruleFilter by remember { mutableStateOf("all") }
+    var ruleQuery by remember { mutableStateOf("") }
+    val rules = app.rules.value
+    val filteredRules = remember(rules, ruleFilter, ruleQuery) {
+        val q = ruleQuery.trim()
+        rules.filter { (d, allow) ->
+            val matchFilter = when (ruleFilter) {
+                "block" -> !allow
+                "allow" -> allow
+                else -> true
+            }
+            matchFilter && (q.isEmpty() || d.contains(q, ignoreCase = true))
+        }
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item { AppMessage(app) }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.blocklist),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                            Text(
+                                app.totalEntries.value.toString(),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.downloaded_custom, app.downloaded.value, app.customCount.value),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        stringResource(R.string.last_updated) + ": " + app.formatTime(app.lastUpdate.value),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { app.updateLists() },
+                            enabled = !app.updating.value,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(if (app.updating.value) stringResource(R.string.updating) else stringResource(R.string.update_lists))
+                        }
+                        TextButton(onClick = onOpenLogs) { Text(stringResource(R.string.view_log)) }
+                    }
+                    app.lastError.value?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
                 }
-                TextButton(onClick = { app.isAllow.value = !app.isAllow.value }) {
-                    Text(if (app.isAllow.value) stringResource(R.string.blocking_mode) else stringResource(R.string.allow_mode))
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.custom_rules),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (rules.isNotEmpty()) {
+                            TextButton(onClick = { app.clearRules() }) {
+                                Text(stringResource(R.string.clear_all))
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = ruleFilter == "all",
+                            onClick = { ruleFilter = "all" },
+                            label = { Text(stringResource(R.string.filter_all)) }
+                        )
+                        FilterChip(
+                            selected = ruleFilter == "block",
+                            onClick = { ruleFilter = "block" },
+                            label = { Text(stringResource(R.string.filter_blocked)) }
+                        )
+                        FilterChip(
+                            selected = ruleFilter == "allow",
+                            onClick = { ruleFilter = "allow" },
+                            label = { Text(stringResource(R.string.filter_allowed)) }
+                        )
+                    }
+                    OutlinedTextField(
+                        value = ruleQuery,
+                        onValueChange = { ruleQuery = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.search_rules)) }
+                    )
+                    if (filteredRules.isEmpty()) {
+                        Text(
+                            if (rules.isEmpty()) stringResource(R.string.no_custom_rules)
+                            else stringResource(R.string.no_rules_match),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        filteredRules.forEach { (d, allow) ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    Modifier.size(8.dp).background(
+                                        if (allow) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.error,
+                                        CircleShape
+                                    )
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    if (allow) stringResource(R.string.allow_domain, d)
+                                    else stringResource(R.string.block_domain, d),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                TextButton(onClick = { app.removeRule(d, allow) }) {
+                                    Text(stringResource(R.string.delete))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.add_rule), style = MaterialTheme.typography.titleMedium)
+                    OutlinedTextField(
+                        value = app.domain.value,
+                        onValueChange = { app.domain.value = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = {
+                            Text(
+                                if (app.isAllow.value) stringResource(R.string.allowed_domain)
+                                else stringResource(R.string.blocked_domain)
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { app.addRule() })
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FilterChip(
+                            selected = app.isAllow.value,
+                            onClick = { app.isAllow.value = true },
+                            label = { Text(stringResource(R.string.allow)) }
+                        )
+                        FilterChip(
+                            selected = !app.isAllow.value,
+                            onClick = { app.isAllow.value = false },
+                            label = { Text(stringResource(R.string.block)) }
+                        )
+                        Button(
+                            onClick = { app.addRule() },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(if (app.isAllow.value) stringResource(R.string.allow) else stringResource(R.string.block))
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.add_rule_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.upstream_dns), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.upstream_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = app.upstreamDraft.value,
+                        onValueChange = { app.upstreamDraft.value = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.dns_server)) }
+                    )
+                    Button(
+                        onClick = { app.saveUpstream() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.save))
+                    }
                 }
             }
         }
@@ -262,47 +587,102 @@ fun ListsScreen(app: AppController, onOpenLogs: () -> Unit) {
 
 @Composable
 fun SourcesScreen(app: AppController) {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        app.message.value?.let { MessageBanner(it) }
-        Text(stringResource(R.string.sources_desc), style = MaterialTheme.typography.bodySmall)
-        app.sources.value.forEach { s ->
-            Card {
+        item { AppMessage(app) }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.blocklist_sources),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            "${app.sources.value.count { it.enabled }}/${app.sources.value.size}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Text(
+                        stringResource(R.string.sources_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        stringResource(R.string.last_updated) + ": " + app.formatTime(app.lastUpdate.value),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = { app.updateLists() },
+                        enabled = !app.updating.value,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (app.updating.value) stringResource(R.string.updating) else stringResource(R.string.update_lists))
+                    }
+                }
+            }
+        }
+        items(app.sources.value, key = { it.url }) { s ->
+            Card(Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Checkbox(checked = s.enabled, onCheckedChange = { app.setSourceEnabled(s) })
+                    Switch(checked = s.enabled, onCheckedChange = { app.setSourceEnabled(s) })
                     Column(Modifier.weight(1f)) {
                         Text(s.name, style = MaterialTheme.typography.bodyMedium)
                         Text(
                             s.url,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            if (s.enabled) stringResource(R.string.enabled) else stringResource(R.string.disabled),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (s.enabled) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (!s.builtin) {
-                        TextButton(onClick = { app.removeSource(s) }) { Text(stringResource(R.string.remove)) }
+                        IconButton(onClick = { app.removeSource(s) }) {
+                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.remove))
+                        }
                     }
                 }
             }
         }
-        Text(stringResource(R.string.add_a_source), style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(
-            value = app.newSource.value,
-            onValueChange = { app.newSource.value = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text(stringResource(R.string.url_to_hosts)) }
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { app.addSource() }, enabled = !app.updating.value) {
-                Text(stringResource(R.string.add_source))
-            }
-            TextButton(onClick = { app.updateLists() }, enabled = !app.updating.value) {
-                Text(if (app.updating.value) stringResource(R.string.updating) else stringResource(R.string.update_lists))
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.add_a_source), style = MaterialTheme.typography.titleMedium)
+                    OutlinedTextField(
+                        value = app.newSource.value,
+                        onValueChange = { app.newSource.value = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.url_to_hosts)) }
+                    )
+                    Text(
+                        stringResource(R.string.add_source_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = { app.addSource() },
+                        enabled = !app.updating.value,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.add_source))
+                    }
+                }
             }
         }
     }
@@ -313,38 +693,81 @@ fun AppsScreen(app: AppController) {
     LaunchedEffect(Unit) {
         if (app.installedApps.value.isEmpty() && !app.appsLoading.value) app.loadApps()
     }
-    val filtered = remember(app.installedApps.value, app.appQuery.value) {
-        val q = app.appQuery.value
-        if (q.isBlank()) app.installedApps.value
-        else app.installedApps.value.filter {
-            it.label.contains(q, ignoreCase = true) || it.packageName.contains(q, ignoreCase = true)
+    var onlyExcluded by remember { mutableStateOf(false) }
+    val filtered = remember(app.installedApps.value, app.appQuery.value, onlyExcluded, app.excludedApps.value) {
+        val q = app.appQuery.value.trim()
+        app.installedApps.value.filter { item ->
+            val matchQ = q.isEmpty() || item.label.contains(q, ignoreCase = true) ||
+                item.packageName.contains(q, ignoreCase = true)
+            val matchExcl = !onlyExcluded || item.packageName in app.excludedApps.value
+            matchQ && matchExcl
         }
     }
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        app.message.value?.let { MessageBanner(it) }
-        Text(
-            stringResource(R.string.excluded_desc, app.excludedApps.value.size),
-            style = MaterialTheme.typography.bodySmall
-        )
-        OutlinedTextField(
-            value = app.appQuery.value,
-            onValueChange = { app.appQuery.value = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text(stringResource(R.string.search_apps)) }
-        )
-        if (app.appsLoading.value) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
-        } else if (filtered.isEmpty()) {
-            Text(stringResource(R.string.no_apps_found), style = MaterialTheme.typography.bodySmall)
-        } else {
-            LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(filtered, key = { it.packageName }) { item ->
-                    Row(
+        item { AppMessage(app) }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.excluded_desc, app.excludedApps.value.size),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.apps_count, app.installedApps.value.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = { app.clearExcluded() },
+                            enabled = app.excludedApps.value.isNotEmpty()
+                        ) {
+                            Text(stringResource(R.string.clear))
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = !onlyExcluded,
+                            onClick = { onlyExcluded = false },
+                            label = { Text(stringResource(R.string.all_apps)) }
+                        )
+                        FilterChip(
+                            selected = onlyExcluded,
+                            onClick = { onlyExcluded = true },
+                            label = { Text(stringResource(R.string.excluded_only, app.excludedApps.value.size)) }
+                        )
+                    }
+                    OutlinedTextField(
+                        value = app.appQuery.value,
+                        onValueChange = { app.appQuery.value = it },
                         modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.search_apps)) }
+                    )
+                }
+            }
+        }
+        if (app.appsLoading.value) {
+            item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        } else if (filtered.isEmpty()) {
+            item {
+                Text(
+                    if (onlyExcluded) stringResource(R.string.no_excluded_apps)
+                    else stringResource(R.string.no_apps_found),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        } else {
+            items(filtered, key = { it.packageName }) { item ->
+                Card(Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(
@@ -368,49 +791,165 @@ fun AppsScreen(app: AppController) {
 
 @Composable
 fun SettingsScreen(app: AppController) {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    val context = app.activity
+    val version = remember {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "0.0.0"
+    }
+    LaunchedEffect(Unit) {
+        app.loadLogs()
+        while (true) {
+            delay(5000)
+            app.loadLogs()
+        }
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        SectionCard(stringResource(R.string.language)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = app.lang.value == "en",
-                    onClick = { app.setLanguage("en") },
-                    label = { Text(stringResource(R.string.english)) }
-                )
-                FilterChip(
-                    selected = app.lang.value == "ar",
-                    onClick = { app.setLanguage("ar") },
-                    label = { Text(stringResource(R.string.arabic)) }
-                )
+        item { AppMessage(app) }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_tile),
+                        contentDescription = null,
+                        modifier = Modifier.size(52.dp),
+                        tint = Color.Unspecified
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            stringResource(R.string.app_tagline),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
         }
-        SectionCard(stringResource(R.string.theme)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = app.themeMode.value == "system",
-                    onClick = { app.setTheme("system") },
-                    label = { Text(stringResource(R.string.system)) }
-                )
-                FilterChip(
-                    selected = app.themeMode.value == "light",
-                    onClick = { app.setTheme("light") },
-                    label = { Text(stringResource(R.string.light)) }
-                )
-                FilterChip(
-                    selected = app.themeMode.value == "dark",
-                    onClick = { app.setTheme("dark") },
-                    label = { Text(stringResource(R.string.dark)) }
-                )
+        item {
+            SectionCard(stringResource(R.string.settings_appearance)) {
+                SettingBlock(
+                    stringResource(R.string.language),
+                    stringResource(R.string.language_hint)
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = app.lang.value == "en",
+                            onClick = { app.setLanguage("en") },
+                            label = { Text(stringResource(R.string.english)) }
+                        )
+                        FilterChip(
+                            selected = app.lang.value == "ar",
+                            onClick = { app.setLanguage("ar") },
+                            label = { Text(stringResource(R.string.arabic)) }
+                        )
+                    }
+                }
+                SettingBlock(
+                    stringResource(R.string.theme),
+                    stringResource(R.string.theme_hint)
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = app.themeMode.value == "system",
+                            onClick = { app.setTheme("system") },
+                            label = { Text(stringResource(R.string.system)) }
+                        )
+                        FilterChip(
+                            selected = app.themeMode.value == "light",
+                            onClick = { app.setTheme("light") },
+                            label = { Text(stringResource(R.string.light)) }
+                        )
+                        FilterChip(
+                            selected = app.themeMode.value == "dark",
+                            onClick = { app.setTheme("dark") },
+                            label = { Text(stringResource(R.string.dark)) }
+                        )
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(R.string.dynamic_colors), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(R.string.dynamic_colors_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = app.dynamicColors.value, onCheckedChange = { app.setDynamicColors(it) })
+                }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        }
+        item {
+            SectionCard(stringResource(R.string.settings_data)) {
+                SettingRow(
+                    stringResource(R.string.update_lists),
+                    stringResource(R.string.last_updated) + ": " + app.formatTime(app.lastUpdate.value)
+                ) {
+                    Button(
+                        onClick = { app.updateLists() },
+                        enabled = !app.updating.value,
+                        contentPadding = PaddingValues(horizontal = 12.dp)
+                    ) {
+                        Text(if (app.updating.value) stringResource(R.string.updating) else stringResource(R.string.update))
+                    }
+                }
+                SettingRow(
+                    stringResource(R.string.statistics),
+                    stringResource(R.string.blocked_counts, app.blocked.value, app.allowed.value)
+                ) {
+                    TextButton(onClick = { app.resetStats() }) { Text(stringResource(R.string.reset)) }
+                }
+                SettingRow(
+                    stringResource(R.string.logs),
+                    stringResource(R.string.log_entries, app.logs.value.size)
+                ) {
+                    TextButton(onClick = { app.screen = SCREEN_LOGS }) { Text(stringResource(R.string.view)) }
+                }
+                SettingRow(
+                    stringResource(R.string.clear_log),
+                    stringResource(R.string.clear_log_summary)
+                ) {
+                    TextButton(onClick = { app.clearLogs() }) { Text(stringResource(R.string.clear)) }
+                }
+                SettingRow(
+                    stringResource(R.string.blocklist_sources),
+                    stringResource(
+                        R.string.sources_summary,
+                        app.sources.value.count { it.enabled },
+                        app.sources.value.size
+                    )
+                ) {
+                    TextButton(onClick = { app.screen = SCREEN_SOURCES }) { Text(stringResource(R.string.manage)) }
+                }
+                SettingRow(
+                    stringResource(R.string.excluded_apps),
+                    stringResource(R.string.excluded_summary, app.excludedApps.value.size)
+                ) {
+                    TextButton(onClick = { app.screen = SCREEN_APPS }) { Text(stringResource(R.string.manage)) }
+                }
+            }
+        }
+        item {
+            SectionCard(stringResource(R.string.settings_about)) {
                 Text(
-                    stringResource(R.string.dynamic_colors),
-                    modifier = Modifier.weight(1f),
+                    stringResource(R.string.app_version) + ": " + version,
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Switch(checked = app.dynamicColors.value, onCheckedChange = { app.setDynamicColors(it) })
+                Text(
+                    stringResource(R.string.app_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -430,33 +969,86 @@ fun LogsScreen(app: AppController) {
         if (q.isEmpty()) app.logs.value
         else app.logs.value.filter { it.domain.contains(q, ignoreCase = true) }
     }
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+    val visible = remember(filtered) { filtered.reversed() }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        app.message.value?.let { MessageBanner(it) }
-        OutlinedTextField(
-            value = app.logQuery.value,
-            onValueChange = { app.logQuery.value = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text(stringResource(R.string.search_logs)) }
-        )
-        if (filtered.isEmpty()) {
-            Text(
-                stringResource(R.string.no_logs),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 16.dp)
+        item { AppMessage(app) }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.logs),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        if (app.logQuery.value.isBlank()) stringResource(R.string.log_entries, app.logs.value.size)
+                        else stringResource(R.string.log_filtered, filtered.size, app.logs.value.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                TextButton(onClick = { app.clearLogs() }) { Text(stringResource(R.string.clear_log)) }
+            }
+        }
+        item {
+            OutlinedTextField(
+                value = app.logQuery.value,
+                onValueChange = { app.logQuery.value = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text(stringResource(R.string.search_logs)) }
             )
+        }
+        if (visible.isEmpty()) {
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Filled.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(36.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            stringResource(R.string.no_logs),
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            stringResource(R.string.no_logs_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                itemsIndexed(filtered) { _, log ->
+            itemsIndexed(visible) { _, log ->
+                Card(Modifier.fillMaxWidth()) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Box(
+                            Modifier.size(8.dp).background(MaterialTheme.colorScheme.error, CircleShape)
+                        )
+                        Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(log.domain, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                log.domain,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             Text(
                                 app.formatTime(log.time),
                                 style = MaterialTheme.typography.bodySmall,
@@ -468,11 +1060,6 @@ fun LogsScreen(app: AppController) {
                         }
                     }
                 }
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = { app.clearLogs() }) {
-                Text(stringResource(R.string.clear_log))
             }
         }
     }
@@ -500,9 +1087,16 @@ fun BottomBar(app: AppController, onSelect: (String) -> Unit) {
 }
 
 @Composable
+private fun AppMessage(app: AppController) {
+    AnimatedVisibility(visible = app.message.value != null) {
+        app.message.value?.let { MessageBanner(it) }
+    }
+}
+
+@Composable
 private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     Card {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             content()
         }
@@ -510,31 +1104,26 @@ private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Un
 }
 
 @Composable
-private fun StatBox(modifier: Modifier = Modifier, label: String, value: String) {
-    Card(modifier) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                label,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        }
+private fun SettingBlock(title: String, summary: String, control: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = MaterialTheme.typography.bodyMedium)
+        Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        control()
     }
 }
 
 @Composable
-private fun StatsGrid(app: AppController) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatBox(Modifier.weight(1f), stringResource(R.string.blocked), app.blocked.value.toString())
-            Spacer(Modifier.width(8.dp))
-            StatBox(Modifier.weight(1f), stringResource(R.string.allowed), app.allowed.value.toString())
+private fun SettingRow(
+    title: String,
+    summary: String,
+    trailing: @Composable () -> Unit
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatBox(Modifier.weight(1f), stringResource(R.string.blocklist_entries), app.totalEntries.value.toString())
-            StatBox(Modifier.weight(1f), stringResource(R.string.sources), app.sources.value.count { it.enabled }.toString())
-        }
+        trailing()
     }
 }
 
@@ -564,7 +1153,12 @@ private fun EmptyStateCard(app: AppController, onDownload: () -> Unit) {
                 textAlign = TextAlign.Center
             )
             app.lastError.value?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 3)
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 3
+                )
             }
             Button(onClick = onDownload, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.download_lists))
