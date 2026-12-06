@@ -36,5 +36,17 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="dns-filtering" />
         </service>
+
+        <service
+            android:name=".filter.QuickSettingsTile"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.quick_settings.TILE"
+                android:resource="@xml/quick_settings_tile" />
+        </service>
     </application>
 </manifest>
