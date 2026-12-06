@@ -157,4 +157,18 @@
     <string name="no_logs_hint">Blocked domains will appear here as they are filtered.</string>
     <string name="blocked_counts">Blocked: %1$d    Allowed: %2$d</string>
     <string name="manage">Manage</string>
+    <string name="about_owner">Ali Takyah</string>
+    <string name="about_company">HALO TECH</string>
+    <string name="about_company_legal">مؤسسة الهالة الرقمية لتقنية المعلومات</string>
+    <string name="about_email">info@halotech.sa</string>
+    <string name="about_phone">0532109464</string>
+    <string name="about_location">Eastern Province, Kingdom of Saudi Arabia</string>
+    <string name="about_vat">310181391700003</string>
+    <string name="about_cr">2053121081</string>
+    <string name="about_logo">HALO TECH logo</string>
+    <string name="about_label_email">Email</string>
+    <string name="about_label_phone">Phone</string>
+    <string name="about_label_location">Location</string>
+    <string name="about_label_vat">VAT No.</string>
+    <string name="about_label_cr">Commercial Reg. No.</string>
 </resources>

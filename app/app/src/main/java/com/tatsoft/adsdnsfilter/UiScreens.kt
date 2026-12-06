@@ -1,6 +1,8 @@
 package com.tatsoft.adsdnsfilter
 
 import androidx.compose.animation.AnimatedVisibility
+import android.content.res.Configuration
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -55,6 +57,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -797,6 +801,10 @@ fun SettingsScreen(app: AppController) {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull() ?: "0.0.0"
     }
+    val configuration = LocalConfiguration.current
+    val isDark = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+    val logo = if (isDark) R.drawable.halo_logo_light else R.drawable.halo_logo
     LaunchedEffect(Unit) {
         app.loadLogs()
         while (true) {
@@ -941,9 +949,47 @@ fun SettingsScreen(app: AppController) {
         }
         item {
             SectionCard(stringResource(R.string.settings_about)) {
+                Image(
+                    painter = painterResource(logo),
+                    contentDescription = stringResource(R.string.about_logo),
+                    modifier = Modifier.fillMaxWidth().height(120.dp),
+                    contentScale = ContentScale.Fit
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    stringResource(R.string.about_owner),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    stringResource(R.string.about_company),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    stringResource(R.string.about_company_legal),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    Modifier.fillMaxWidth().height(1.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                )
+                Spacer(Modifier.height(8.dp))
+                InfoRow(stringResource(R.string.about_label_email), stringResource(R.string.about_email))
+                InfoRow(stringResource(R.string.about_label_phone), stringResource(R.string.about_phone))
+                InfoRow(stringResource(R.string.about_label_location), stringResource(R.string.about_location))
+                InfoRow(stringResource(R.string.about_label_vat), stringResource(R.string.about_vat))
+                InfoRow(stringResource(R.string.about_label_cr), stringResource(R.string.about_cr))
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    Modifier.fillMaxWidth().height(1.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                )
+                Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.app_version) + ": " + version,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodySmall
                 )
                 Text(
                     stringResource(R.string.app_description),
@@ -1124,6 +1170,23 @@ private fun SettingRow(
             Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         trailing()
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Text(
+            label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.End
+        )
     }
 }
 

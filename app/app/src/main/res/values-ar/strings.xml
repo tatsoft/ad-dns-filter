@@ -157,4 +157,18 @@
     <string name="no_logs_hint">ستظهر النطاقات المحجوبة هنا كلما حُجّبت.</string>
     <string name="blocked_counts">محجوب: %1$d    مسموح: %2$d</string>
     <string name="manage">إدارة</string>
+    <string name="about_owner">Ali Takyah</string>
+    <string name="about_company">HALO TECH</string>
+    <string name="about_company_legal">مؤسسة الهالة الرقمية لتقنية المعلومات</string>
+    <string name="about_email">info@halotech.sa</string>
+    <string name="about_phone">0532109464</string>
+    <string name="about_location">المنطقة الشرقية، المملكة العربية السعودية</string>
+    <string name="about_vat">310181391700003</string>
+    <string name="about_cr">2053121081</string>
+    <string name="about_logo">شعار هالو تكنولوجي</string>
+    <string name="about_label_email">البريد الإلكتروني</string>
+    <string name="about_label_phone">الهاتف</string>
+    <string name="about_label_location">الموقع</string>
+    <string name="about_label_vat">رقم التسجيل الضريبي</string>
+    <string name="about_label_cr">رقم السجل التجاري</string>
 </resources>
