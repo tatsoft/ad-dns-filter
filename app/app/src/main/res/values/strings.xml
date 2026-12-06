@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Ad DNS Filter</string>
+    <string name="app_name">Sakt</string>
 
     <string name="status_running">Running</string>
     <string name="status_stopped">Stopped</string>
@@ -87,14 +87,14 @@
     <string name="failed_tunnel">Failed to start the VPN: no tunnel was created</string>
     <string name="running_detail">Filtering DNS via %1$s</string>
 
-    <string name="tile_on">Ad DNS Filter: On</string>
-    <string name="tile_off">Ad DNS Filter</string>
+    <string name="tile_on">Sakt: On</string>
+    <string name="tile_off">Sakt</string>
 
-    <string name="notif_channel">Ad DNS Filter</string>
-    <string name="notif_title">Ad DNS Filter active</string>
+    <string name="notif_channel">Sakt</string>
+    <string name="notif_title">Sakt active</string>
     <string name="notif_text">Blocking DNS queries locally</string>
     <string name="notif_stop">Stop</string>
-    <string name="session">Ad DNS Filter</string>
+    <string name="session">Sakt</string>
 
     <string name="home">Home</string>
     <string name="lists">Lists</string>
@@ -142,9 +142,9 @@
     <string name="sources_summary">%1$d of %2$d sources enabled</string>
     <string name="excluded_summary">%1$d apps excluded</string>
     <string name="settings_about">About</string>
-    <string name="app_tagline">Local ad and tracker blocking</string>
+    <string name="app_tagline">Silence ads, locally</string>
     <string name="app_version">Version</string>
-    <string name="app_description">Blocks ad and tracking domains locally through a local VPN. No data leaves your device.</string>
+    <string name="app_description">Sakt blocks ad and tracking domains locally through a local VPN. No data leaves your device.</string>
     <string name="apps_count">%1$d apps</string>
     <string name="all_apps">All apps</string>
     <string name="excluded_only">Excluded (%1$d)</string>

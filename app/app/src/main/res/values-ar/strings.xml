@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">فلتر DNS الإعلاني</string>
+    <string name="app_name">سكت</string>
 
     <string name="status_running">يعمل</string>
     <string name="status_stopped">متوقف</string>
@@ -87,14 +87,14 @@
     <string name="failed_tunnel">تعذّر بدء الشبكة الافتراضية: لم يُنشأ النفق</string>
     <string name="running_detail">جارٍ تصفية DNS عبر %1$s</string>
 
-    <string name="tile_on">فلتر DNS: مفعّل</string>
-    <string name="tile_off">فلتر DNS</string>
+    <string name="tile_on">سكت: مفعّل</string>
+    <string name="tile_off">سكت</string>
 
-    <string name="notif_channel">فلتر DNS</string>
-    <string name="notif_title">فلتر DNS نشط</string>
+    <string name="notif_channel">سكت</string>
+    <string name="notif_title">سكت نشط</string>
     <string name="notif_text">يتم حجب استعلامات DNS محليًا</string>
     <string name="notif_stop">إيقاف</string>
-    <string name="session">فلتر DNS</string>
+    <string name="session">سكت</string>
 
     <string name="home">الرئيسية</string>
     <string name="lists">القوائم</string>
@@ -142,9 +142,9 @@
     <string name="sources_summary">تم تفعيل %1$d من %2$d مصادر</string>
     <string name="excluded_summary">%1$d تطبيقًا مستبعدًا</string>
     <string name="settings_about">نبذة</string>
-    <string name="app_tagline">حجب الإعلانات والمتعقبين محليًا</string>
+    <string name="app_tagline">أوقف الإعلانات محليًا</string>
     <string name="app_version">الإصدار</string>
-    <string name="app_description">يحجب نطاقات الإعلانات والتعقب محليًا عبر VPN محلي. لا تترك بياناتك الجهاز.</string>
+    <string name="app_description">يحجب سكت نطاقات الإعلانات والتعقب محليًا عبر VPN محلي. لا تترك بياناتك الجهاز.</string>
     <string name="apps_count">%1$d تطبيقًا</string>
     <string name="all_apps">كل التطبيقات</string>
     <string name="excluded_only">المستبعدة (%1$d)</string>
