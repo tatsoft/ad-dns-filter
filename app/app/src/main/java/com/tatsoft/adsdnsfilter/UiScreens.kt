@@ -648,6 +648,17 @@ fun SourcesScreen(app: AppController) {
                 }
             }
         }
+        item {
+            if (app.sources.value.none { it.enabled }) {
+                Card(Modifier.fillMaxWidth()) {
+                    Text(
+                        stringResource(R.string.safe_mode),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+        }
         items(app.sources.value, key = { it.url }) { s ->
             Card(Modifier.fillMaxWidth()) {
                 Row(

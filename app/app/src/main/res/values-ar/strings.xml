@@ -51,6 +51,7 @@
 
     <string name="blocklist_sources">مصادر القائمة</string>
     <string name="sources_desc">كل مصدر هو قائمة hosts. تُحمّل المصادر المفعّلة عند تحديث القائمة وعند تشغيل التطبيق.</string>
+    <string name="safe_mode">الوضع الآمن: فقط القائمة المدمجة نشطة. أضف مصدرًا في المصادر لتوسيع الحجب.</string>
     <string name="remove">إزالة</string>
     <string name="add_a_source">إضافة مصدر</string>
     <string name="url_to_hosts">رابط قائمة hosts</string>

@@ -51,6 +51,7 @@
 
     <string name="blocklist_sources">Blocklist sources</string>
     <string name="sources_desc">Each source is a hosts list. Enabled sources are downloaded when the list updates and when the app starts.</string>
+    <string name="safe_mode">Safe mode: only the built-in ad list is active. Add a source in Sources to extend blocking.</string>
     <string name="remove">Remove</string>
     <string name="add_a_source">Add a source</string>
     <string name="url_to_hosts">URL to a hosts list</string>

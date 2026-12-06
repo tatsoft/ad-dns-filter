@@ -29,7 +29,7 @@ object Blocklist {
     private val loadExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "blocklist-load") }
     private val downloadedLoad = CountDownLatch(1)
     @Volatile private var initialized = false
-    private const val CACHE_VERSION = 2
+    private const val CACHE_VERSION = 3
 
     @Synchronized
     fun init(context: Context) {

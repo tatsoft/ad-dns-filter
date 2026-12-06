@@ -10,19 +10,12 @@ object SourceStore {
 
     private const val PREFS = "filter"
     private const val KEY_SOURCES = "sources_v1"
-    private const val KEY_SOURCES_VERSION = "sources_v2"
+    private const val KEY_SOURCES_VERSION = "sources_v3"
 
-    // Keep the safe base list enabled by default. The broad alternates are
-    // opt-in: they can block domains that apps need and are a common cause of
-    // "all apps offline" reports.
-    private val defaults = listOf(
-        Source(
-            "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
-            "StevenBlack base",
-            true,
-            true
-        )
-    )
+    // Safe mode: no remote lists by default. Only the small built-in list is
+    // active; the broad StevenBlack lists are opt-in and can break apps that
+    // share domains with ads.
+    private val defaults = emptyList<Source>()
 
     fun load(context: Context): List<Source> {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -45,14 +38,13 @@ object SourceStore {
         } catch (t: Throwable) {
             defaults
         }
-        if (prefs.getInt(KEY_SOURCES_VERSION, 1) < 2) {
-            // Existing installs may have the broad alternates enabled. Disable
-            // them for safety; the user can re-enable them one at a time.
+        if (prefs.getInt(KEY_SOURCES_VERSION, 1) < 3) {
+            // Safe mode: disable built-in remote lists; keep custom sources.
             val migrated = parsed.map { s ->
-                if (s.url.contains("/alternates/")) s.copy(enabled = false) else s
+                if (s.builtin) s.copy(enabled = false) else s
             }
             if (migrated != parsed) save(context, migrated)
-            prefs.edit().putInt(KEY_SOURCES_VERSION, 2).apply()
+            prefs.edit().putInt(KEY_SOURCES_VERSION, 3).apply()
             return migrated
         }
         return parsed
