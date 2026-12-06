@@ -11,17 +11,26 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       curl unzip zip git ca-certificates bash patch \
     && rm -rf /var/lib/apt/lists/*
 
-# Android command-line tools (downloaded on the host: dl.google.com is slow here)
-COPY commandlinetools.zip /tmp/commandlinetools.zip
-RUN mkdir -p ${ANDROID_HOME}/cmdline-tools \
+# Android command-line tools (downloaded on first build if the zip is not present)
+RUN if [ ! -f /tmp/commandlinetools.zip ]; then \
+      curl -fL --retry 20 --retry-delay 2 -o /tmp/commandlinetools.zip \
+        https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip; \
+    fi \
+    && mkdir -p ${ANDROID_HOME}/cmdline-tools \
     && unzip -q /tmp/commandlinetools.zip -d ${ANDROID_HOME}/cmdline-tools \
     && mv ${ANDROID_HOME}/cmdline-tools/cmdline-tools ${ANDROID_HOME}/cmdline-tools/latest \
-    && rm /tmp/commandlinetools.zip
+    && rm -f /tmp/commandlinetools.zip
 
-# SDK platform + build-tools (downloaded on the host, sha1-verified)
-COPY platform-35_r02.zip /tmp/platform.zip
-COPY build-tools_r35_linux.zip /tmp/build-tools.zip
-RUN mkdir -p ${ANDROID_HOME}/platforms ${ANDROID_HOME}/build-tools \
+# SDK platform + build-tools (downloaded on first build if the zips are not present)
+RUN if [ ! -f /tmp/platform.zip ]; then \
+      curl -fL --retry 20 --retry-delay 2 -o /tmp/platform.zip \
+        https://dl.google.com/android/repository/platform-35_r02.zip; \
+    fi \
+    && if [ ! -f /tmp/build-tools.zip ]; then \
+      curl -fL --retry 20 --retry-delay 2 -o /tmp/build-tools.zip \
+        https://dl.google.com/android/repository/build-tools_r35_linux.zip; \
+    fi \
+    && mkdir -p ${ANDROID_HOME}/platforms ${ANDROID_HOME}/build-tools \
     && unzip -q /tmp/platform.zip -d /tmp/pkgs \
     && mv /tmp/pkgs/android-35 ${ANDROID_HOME}/platforms/android-35 \
     && unzip -q /tmp/build-tools.zip -d /tmp/bt \
