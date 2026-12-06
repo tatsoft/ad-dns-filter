@@ -57,6 +57,7 @@ class FilterVpnService : VpnService() {
 
     override fun onCreate() {
         super.onCreate()
+        Blocklist.init(applicationContext)
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         upstream = prefs.getString(KEY_UPSTREAM, "8.8.8.8") ?: "8.8.8.8"
         logExecutor.scheduleWithFixedDelay({ persistLog() }, 2, 2, TimeUnit.SECONDS)

@@ -62,6 +62,7 @@ class AppController(val activity: MainActivity) {
     val lastUpdate = mutableStateOf(prefs.getLong("last_update", 0L))
     val lastError = mutableStateOf<String?>(null)
     val onboarded = mutableStateOf(prefs.getBoolean("onboarded", false))
+    val firstRun = prefs.getBoolean("first_run", false)
     val logs = mutableStateOf<List<BlockedLog>>(emptyList())
     val logQuery = mutableStateOf("")
     val lang = mutableStateOf(prefs.getString("lang", "en") ?: "en")
@@ -279,6 +280,10 @@ class AppController(val activity: MainActivity) {
     fun markOnboarded() {
         prefs.edit().putBoolean("onboarded", true).apply()
         onboarded.value = true
+    }
+
+    fun markFirstRun() {
+        prefs.edit().putBoolean("first_run", true).apply()
     }
 
     fun loadLogs() {

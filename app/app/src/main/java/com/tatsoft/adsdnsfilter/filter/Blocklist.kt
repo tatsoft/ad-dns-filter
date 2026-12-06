@@ -6,8 +6,12 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.BufferedReader
+import java.io.File
 import java.io.InputStreamReader
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** Holds the downloaded lists in memory plus custom rules, and exposes suffix matching. */
 object Blocklist {
@@ -21,6 +25,87 @@ object Blocklist {
         private set
 
     private lateinit var prefs: android.content.SharedPreferences
+    private lateinit var downloadedFile: File
+    private val loadExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "blocklist-load") }
+    private val downloadedLoad = CountDownLatch(1)
+    @Volatile private var initialized = false
+
+    @Synchronized
+    fun init(context: Context) {
+        if (initialized) return
+        val app = context.applicationContext
+        prefs = app.getSharedPreferences("rules", Context.MODE_PRIVATE)
+        downloadedFile = File(app.filesDir, "blocklist_downloaded.txt")
+        val custom = prefs.getStringSet("custom_blocked", emptySet())?.map { it.lowercase() } ?: emptySet()
+        val allow = prefs.getStringSet("custom_allowed", emptySet())?.map { it.lowercase() } ?: emptySet()
+        synchronized(lock) {
+            downloaded.clear()
+            customBlocked.clear()
+            allowed.clear()
+            customBlocked.addAll(custom)
+            allowed.addAll(allow)
+        }
+        loadBundledDefault(app)
+        startDownloadedLoad(app)
+        initialized = true
+    }
+
+    private fun loadBundledDefault(context: Context) {
+        try {
+            val entries = context.assets.open("default_blocklist.txt")
+                .bufferedReader()
+                .use { parseHosts(it.readText()) }
+            synchronized(lock) { downloaded.addAll(entries) }
+        } catch (t: Throwable) {
+            // The bundled list is optional; never block startup over it.
+        }
+    }
+
+    private fun startDownloadedLoad(context: Context) {
+        loadExecutor.execute {
+            try {
+                if (downloadedFile.exists()) {
+                    val entries = downloadedFile.bufferedReader().useLines { lines ->
+                        lines.map { it.trim().lowercase(Locale.ROOT) }
+                            .filter { it.contains('.') }
+                            .toSet()
+                    }
+                    synchronized(lock) { downloaded.addAll(entries) }
+                }
+            } catch (t: Throwable) {
+                // Keep the bundled list if the cache cannot be read.
+            } finally {
+                downloadedLoad.countDown()
+            }
+        }
+    }
+
+    fun awaitDownloadedLoad(timeoutMs: Long = 5_000) {
+        try {
+            downloadedLoad.await(timeoutMs, TimeUnit.MILLISECONDS)
+        } catch (t: Throwable) {
+            // Proceed with whatever is already loaded.
+        }
+    }
+
+    private fun saveDownloaded() {
+        val snapshot = synchronized(lock) { downloaded.toSet() }
+        try {
+            val tmp = File(downloadedFile.parentFile, downloadedFile.name + ".tmp")
+            tmp.bufferedWriter().use { writer ->
+                snapshot.forEach {
+                    writer.write(it)
+                    writer.write("\n")
+                }
+            }
+            if (!tmp.renameTo(downloadedFile)) {
+                if (downloadedFile.exists()) downloadedFile.delete()
+                if (!tmp.renameTo(downloadedFile)) tmp.delete()
+            }
+        } catch (t: Throwable) {
+            // The in-memory list stays active; the cache updates on the next successful save.
+        }
+    }
 
     val size: Int
         get() = synchronized(lock) { downloaded.size + customBlocked.size }
@@ -31,20 +116,8 @@ object Blocklist {
     val customCount: Int
         get() = synchronized(lock) { customBlocked.size + allowed.size }
 
-    fun init(context: Context) {
-        prefs = context.applicationContext.getSharedPreferences("rules", Context.MODE_PRIVATE)
-        val custom = prefs.getStringSet("custom_blocked", emptySet())?.map { it.lowercase() } ?: emptySet()
-        val allow = prefs.getStringSet("custom_allowed", emptySet())?.map { it.lowercase() } ?: emptySet()
-        synchronized(lock) {
-            downloaded.clear()
-            customBlocked.clear()
-            allowed.clear()
-            customBlocked.addAll(custom)
-            allowed.addAll(allow)
-        }
-    }
-
     suspend fun loadFromHosts(urls: List<String>): LoadResult = withContext(Dispatchers.IO) {
+        awaitDownloadedLoad()
         val client = OkHttpClient()
         val merged = HashSet<String>()
         val failures = ArrayList<String>()
@@ -61,15 +134,17 @@ object Blocklist {
                 failures.add("$label: ${t.message ?: t.javaClass.simpleName}")
             }
         }
-        synchronized(lock) {
+        val result = synchronized(lock) {
             if (merged.isNotEmpty()) {
                 downloaded.addAll(merged)
                 lastUpdate = System.currentTimeMillis()
             }
             val total = downloaded.size + customBlocked.size
             val error = if (merged.isEmpty() && failures.isNotEmpty()) failures.joinToString("; ") else null
-            LoadResult(total, error)
+            Pair(total, error)
         }
+        saveDownloaded()
+        LoadResult(result.first, result.second)
     }
 
     /** Custom rules only: domain to false (blocked) or true (allowed). */

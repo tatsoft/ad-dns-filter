@@ -57,6 +57,7 @@ class MainActivity : AppCompatActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Blocklist.init(this)
         app = AppController(this)
         applyPreferences()
         val darkMode = when (app.themeMode.value) {
@@ -67,7 +68,6 @@ class MainActivity : AppCompatActivity() {
         }
         WindowCompat.getInsetsController(window, window.decorView)
             .isAppearanceLightStatusBars = darkMode
-        Blocklist.init(this)
 
         setContent {
             val configuration = LocalConfiguration.current
@@ -91,7 +91,12 @@ class MainActivity : AppCompatActivity() {
                         delay(1000)
                     }
                 }
-                LaunchedEffect(Unit) { app.updateLists() }
+                LaunchedEffect(Unit) {
+                    if (!app.firstRun) {
+                        app.markFirstRun()
+                        app.updateLists()
+                    }
+                }
 
                 if (!app.onboarded.value) {
                     OnboardingScreen(onStart = {
