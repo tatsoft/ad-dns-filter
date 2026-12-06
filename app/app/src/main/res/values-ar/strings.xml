@@ -141,6 +141,14 @@
     <string name="clear_log_summary">إزالة سجل النطاقات المحجوبة المخزّن.</string>
     <string name="sources_summary">تم تفعيل %1$d من %2$d مصادر</string>
     <string name="excluded_summary">%1$d تطبيقًا مستبعدًا</string>
+    <string name="experimental">تجريبي</string>
+    <string name="youtube_experiment">تجربة إعلانات يوتيوب</string>
+    <string name="youtube_experiment_summary">يحجب إضافات نطاقات إعلانات/تعقب يوتيوب.</string>
+    <string name="youtube_experiment_count">%1$d نطاقًا</string>
+    <string name="youtube_experiment_warning">تجريبي: لا يمكن لهذا أن يحجب كل إعلانات يوتيوب الفيديو، وقد يمنع تشغيل بعض الفيديوهات. أوقفه إذا واجهت مشكلة.</string>
+    <string name="youtube_experiment_enabled">تم تفعيل تجربة إعلانات يوتيوب.</string>
+    <string name="youtube_experiment_disabled">تم إيقاف تجربة إعلانات يوتيوب.</string>
+    <string name="youtube_experiment_failed">تعذّر تحميل قائمة تجربة إعلانات يوتيوب.</string>
     <string name="settings_about">نبذة</string>
     <string name="app_tagline">حجب الإعلانات والمتعقبين محليًا</string>
     <string name="app_version">الإصدار</string>

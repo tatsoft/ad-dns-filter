@@ -48,6 +48,8 @@ class AppController(val activity: MainActivity) {
     val totalEntries = mutableStateOf(Blocklist.size)
     val downloaded = mutableStateOf(Blocklist.downloadedCount)
     val customCount = mutableStateOf(Blocklist.customCount)
+    val youtubeExperiment = mutableStateOf(Blocklist.youtubeExperimentEnabled)
+    val youtubeExperimentCount = mutableStateOf(Blocklist.youtubeExperimentCount)
     val rules = mutableStateOf(Blocklist.customEntries())
     val domain = mutableStateOf("")
     val isAllow = mutableStateOf(false)
@@ -78,6 +80,8 @@ class AppController(val activity: MainActivity) {
         totalEntries.value = Blocklist.size
         downloaded.value = Blocklist.downloadedCount
         customCount.value = Blocklist.customCount
+        youtubeExperiment.value = Blocklist.youtubeExperimentEnabled
+        youtubeExperimentCount.value = Blocklist.youtubeExperimentCount
         rules.value = Blocklist.customEntries()
         if (!awaitingConsent.value) {
             val code = prefs.getString("status", "") ?: ""
@@ -140,6 +144,20 @@ class AppController(val activity: MainActivity) {
         sources.value = next
         SourceStore.save(activity, next)
         updateLists()
+    }
+
+    fun setYouTubeExperiment(enabled: Boolean) {
+        Blocklist.setYouTubeExperiment(enabled)
+        youtubeExperiment.value = Blocklist.youtubeExperimentEnabled
+        youtubeExperimentCount.value = Blocklist.youtubeExperimentCount
+        message.value = activity.getString(
+            when {
+                Blocklist.youtubeExperimentEnabled -> R.string.youtube_experiment_enabled
+                enabled -> R.string.youtube_experiment_failed
+                else -> R.string.youtube_experiment_disabled
+            }
+        )
+        refresh()
     }
 
     fun loadApps() {
