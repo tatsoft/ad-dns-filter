@@ -1,0 +1,14 @@
+# Build outputs
+*.apk
+app/app/build/
+.gradle/
+gradle-cache/
+
+# Local / IDE
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Toolchain archives (downloaded by the Dockerfile if missing)
+toolchain/*.zip
