@@ -948,27 +948,6 @@ fun SettingsScreen(app: AppController) {
             }
         }
         item {
-            SectionCard(stringResource(R.string.experimental)) {
-                Text(
-                    stringResource(R.string.youtube_experiment_warning),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
-                SettingRow(
-                    stringResource(R.string.youtube_experiment),
-                    stringResource(R.string.youtube_experiment_summary) +
-                        if (app.youtubeExperimentCount.value > 0) {
-                            " · " + stringResource(R.string.youtube_experiment_count, app.youtubeExperimentCount.value)
-                        } else ""
-                ) {
-                    Switch(
-                        checked = app.youtubeExperiment.value,
-                        onCheckedChange = { app.setYouTubeExperiment(it) }
-                    )
-                }
-            }
-        }
-        item {
             SectionCard(stringResource(R.string.settings_about)) {
                 Image(
                     painter = painterResource(logo),

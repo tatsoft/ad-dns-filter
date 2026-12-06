@@ -26,64 +26,28 @@ object Blocklist {
 
     private lateinit var prefs: android.content.SharedPreferences
     private lateinit var downloadedFile: File
-    private lateinit var appContext: Context
     private val loadExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "blocklist-load") }
     private val downloadedLoad = CountDownLatch(1)
     @Volatile private var initialized = false
-    private val youtubeExperimentBlocked = HashSet<String>()
-    @Volatile private var youtubeExperimentEnabledFlag = false
 
     @Synchronized
     fun init(context: Context) {
         if (initialized) return
         val app = context.applicationContext
-        appContext = app
         prefs = app.getSharedPreferences("rules", Context.MODE_PRIVATE)
         downloadedFile = File(app.filesDir, "blocklist_downloaded.txt")
         val custom = prefs.getStringSet("custom_blocked", emptySet())?.map { it.lowercase() } ?: emptySet()
         val allow = prefs.getStringSet("custom_allowed", emptySet())?.map { it.lowercase() } ?: emptySet()
-        val experimentOn = prefs.getBoolean("youtube_experiment", false)
         synchronized(lock) {
             downloaded.clear()
             customBlocked.clear()
             allowed.clear()
-            youtubeExperimentBlocked.clear()
             customBlocked.addAll(custom)
             allowed.addAll(allow)
         }
         loadBundledDefault(app)
-        if (experimentOn) loadYouTubeExperiment()
-        youtubeExperimentEnabledFlag = experimentOn && youtubeExperimentBlocked.isNotEmpty()
         startDownloadedLoad(app)
         initialized = true
-    }
-
-    private fun loadYouTubeExperiment() {
-        val entries = appContext.assets.open("youtube_experimental.txt")
-            .bufferedReader()
-            .use { parseHosts(it.readText()) }
-        synchronized(lock) { youtubeExperimentBlocked.addAll(entries) }
-    }
-
-    @Synchronized
-    fun setYouTubeExperiment(enabled: Boolean) {
-        synchronized(lock) {
-            youtubeExperimentBlocked.clear()
-            if (enabled) {
-                try {
-                    val entries = appContext.assets.open("youtube_experimental.txt")
-                        .bufferedReader()
-                        .use { parseHosts(it.readText()) }
-                    youtubeExperimentBlocked.addAll(entries)
-                    youtubeExperimentEnabledFlag = true
-                } catch (t: Throwable) {
-                    youtubeExperimentEnabledFlag = false
-                }
-            } else {
-                youtubeExperimentEnabledFlag = false
-            }
-        }
-        prefs.edit().putBoolean("youtube_experiment", youtubeExperimentEnabledFlag).apply()
     }
 
     private fun loadBundledDefault(context: Context) {
@@ -144,21 +108,13 @@ object Blocklist {
     }
 
     val size: Int
-        get() = synchronized(lock) {
-            downloaded.size + customBlocked.size + youtubeExperimentBlocked.size
-        }
+        get() = synchronized(lock) { downloaded.size + customBlocked.size }
 
     val downloadedCount: Int
         get() = synchronized(lock) { downloaded.size }
 
     val customCount: Int
         get() = synchronized(lock) { customBlocked.size + allowed.size }
-
-    val youtubeExperimentEnabled: Boolean
-        get() = youtubeExperimentEnabledFlag
-
-    val youtubeExperimentCount: Int
-        get() = synchronized(lock) { youtubeExperimentBlocked.size }
 
     suspend fun loadFromHosts(urls: List<String>): LoadResult = withContext(Dispatchers.IO) {
         awaitDownloadedLoad()
@@ -257,13 +213,10 @@ object Blocklist {
             if (allowed.contains(d)) return false
             if (customBlocked.contains(d)) return true
             if (downloaded.contains(d)) return true
-            if (youtubeExperimentBlocked.contains(d)) return true
             var idx = d.lastIndexOf('.')
             while (idx > 0) {
                 val suffix = d.substring(idx + 1)
-                if (customBlocked.contains(suffix) || downloaded.contains(suffix) ||
-                    youtubeExperimentBlocked.contains(suffix)
-                ) return true
+                if (customBlocked.contains(suffix) || downloaded.contains(suffix)) return true
                 idx = d.lastIndexOf('.', idx - 1)
             }
             return false

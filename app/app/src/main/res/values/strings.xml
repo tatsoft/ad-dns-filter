@@ -141,14 +141,6 @@
     <string name="clear_log_summary">Remove the stored blocked-domain log.</string>
     <string name="sources_summary">%1$d of %2$d sources enabled</string>
     <string name="excluded_summary">%1$d apps excluded</string>
-    <string name="experimental">Experimental</string>
-    <string name="youtube_experiment">YouTube ad experiment</string>
-    <string name="youtube_experiment_summary">Blocks extra YouTube ad/tracker hostnames.</string>
-    <string name="youtube_experiment_count">%1$d hostnames</string>
-    <string name="youtube_experiment_warning">Experimental: this cannot remove all YouTube video ads and may break some videos. Turn it off if playback breaks.</string>
-    <string name="youtube_experiment_enabled">YouTube ad experiment enabled.</string>
-    <string name="youtube_experiment_disabled">YouTube ad experiment disabled.</string>
-    <string name="youtube_experiment_failed">Could not load the YouTube ad experiment list.</string>
     <string name="settings_about">About</string>
     <string name="app_tagline">Local ad and tracker blocking</string>
     <string name="app_version">Version</string>
