@@ -81,6 +81,7 @@ class FilterVpnService : VpnService() {
         val pfd = try {
             val builder = Builder()
                 .setSession(applicationContext.getString(R.string.session))
+                .addDisallowedApplication(packageName)
                 .addAddress("10.0.0.2", 32)
                 .addDnsServer(upstream)
                 .addRoute(upstream, 32)
